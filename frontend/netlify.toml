@@ -1,0 +1,12 @@
+# Set the site's "Base directory" to `frontend` in the Netlify dashboard,
+# then these paths resolve correctly.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# SPA fallback (the app has no client-side router today, but this keeps deep
+# links working if routing is added later).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

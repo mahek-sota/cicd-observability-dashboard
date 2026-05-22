@@ -1,0 +1,64 @@
+groups:
+  - name: container-health
+    interval: 30s
+    rules:
+      - alert: ContainerHighCpu
+        expr: rate(container_cpu_usage_seconds_total{name!=""}[2m]) * 100 > 85
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU on {{ $labels.name }}"
+          description: "{{ $labels.name }} has been over 85% CPU for 3+ minutes."
+
+      - alert: ContainerHighMemory
+        expr: (container_memory_usage_bytes{name!=""} / container_spec_memory_limit_bytes{name!=""}) * 100 > 90
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Memory pressure on {{ $labels.name }}"
+          description: "{{ $labels.name }} memory usage above 90% of limit."
+
+      - alert: ContainerRestartLoop
+        expr: increase(container_restarts_total[10m]) > 3
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.name }} is in a restart loop"
+          description: "More than 3 restarts in 10 minutes."
+
+  - name: backend-health
+    rules:
+      - alert: BackendDown
+        expr: up{job="spring-boot-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Spring Boot backend is down"
+          description: "Prometheus has been unable to scrape the backend for 1+ minute."
+
+      - alert: HighRequestErrorRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+          /
+          sum(rate(http_server_requests_seconds_count[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated 5xx error rate on backend"
+          description: "More than 5% of requests are returning 5xx for 5+ minutes."
+
+  - name: host-health
+    rules:
+      - alert: HostHighDiskUsage
+        expr: (node_filesystem_size_bytes{mountpoint="/"} - node_filesystem_avail_bytes{mountpoint="/"}) / node_filesystem_size_bytes{mountpoint="/"} * 100 > 85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host disk usage above 85%"
+          description: "Root filesystem on {{ $labels.instance }} is filling up."
